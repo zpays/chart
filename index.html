@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absensi Karyawan</title>
+  <link rel="stylesheet" href="css/styles.css?v=4" />
+</head>
+<body>
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay">
+    <div class="drop-card">
+      <h2 style="margin:0 0 6px;color:var(--accent);">Lepaskan File Excel (.xlsx)</h2>
+      <p style="margin:0;color:var(--text-muted);">Bisa 1 file atau beberapa bulan sekaligus</p>
+    </div>
+  </div>
+
+  <!-- Clean Single-Row Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="20" x2="18" y2="10"/>
+            <line x1="12" y1="20" x2="12" y2="4"/>
+            <line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Absensi Karyawan</h1>
+          <div id="headerSub" class="brand-sub">Senin–Sabtu (Minggu tidak dihitung)</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" role="tablist">
+        <button class="nav-btn active" data-tab="overview">Ringkasan</button>
+        <button class="nav-btn" data-tab="employee">
+          Per Karyawan
+          <span id="empCountBadge" class="nav-pill">0</span>
+        </button>
+        <button class="nav-btn" data-tab="monthly">
+          Perbandingan Bulan
+          <span id="monthCountBadge" class="nav-pill">0</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <select id="activeMonthSelect" class="select select-sm" title="Pilih bulan aktif"></select>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls" multiple hidden />
+        <button id="btnImportExcel" class="btn btn-primary btn-sm">+ Import Excel</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: RINGKASAN ==================== -->
+    <section id="view-overview" class="view active">
+      <div class="page-bar">
+        <div>
+          <h2 id="ovTitle" class="page-title">Ringkasan Bulan</h2>
+          <p id="ovSub" class="page-sub">Memuat data...</p>
+        </div>
+        <div class="toolbar">
+          <select id="ovDeptFilter" class="select select-sm">
+            <option value="ALL">Semua Departemen</option>
+          </select>
+          <button id="btnExportCsv" class="btn btn-ghost btn-sm">Export CSV</button>
+        </div>
+      </div>
+
+      <!-- 4 Clean KPI Cards -->
+      <div id="overviewKpis" class="kpi-grid"></div>
+
+      <!-- 2 Clean Charts Side by Side -->
+      <div class="grid-12">
+        <div class="card span-7">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Tren Kehadiran Harian</h3>
+              <p class="card-sub">Senin–Sabtu (Minggu tidak dihitung)</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chartDailyTrend"></canvas>
+          </div>
+        </div>
+
+        <div class="card span-5">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Per Departemen</h3>
+              <p class="card-sub">Perbandingan antar bagian</p>
+            </div>
+            <div class="seg" id="deptMetricSeg">
+              <button class="seg-btn active" data-dept-metric="avgPct">Kehadiran %</button>
+              <button class="seg-btn" data-dept-metric="alpha">Alpha</button>
+              <button class="seg-btn" data-dept-metric="overtimeHours">Lembur</button>
+            </div>
+          </div>
+          <div class="chart-scroll-x">
+            <div id="deptChartContainer" class="chart-wrap">
+              <canvas id="chartDepartment"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Employee Alpha Chart / Full Table Card -->
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Rekap &amp; Alpha Setiap Karyawan (1 Bulan)</h3>
+            <p id="ovEmpSubtitle" class="card-sub">Jumlah tidak masuk/alpha tanpa hari Minggu — klik karyawan untuk lihat detail</p>
+          </div>
+          <div class="toolbar">
+            <div class="seg" id="ovEmpModeSeg">
+              <button class="seg-btn active" data-ov-mode="chart">Grafik</button>
+              <button class="seg-btn" data-ov-mode="table">Tabel</button>
+            </div>
+            <select id="ovEmpMetricSelect" class="select select-sm">
+              <option value="alpha_only">Alpha (&gt;0 Hari)</option>
+              <option value="alpha_all">Alpha (Semua Karyawan)</option>
+              <option value="attendance">Kehadiran Tertinggi (%)</option>
+              <option value="overtime">Lembur Terbanyak (Jam)</option>
+              <option value="late">Terlambat Terbanyak</option>
+            </select>
+            <input type="text" id="ovTblSearch" class="input input-sm" placeholder="Cari nama..." style="display:none;width:170px;" />
+          </div>
+        </div>
+
+        <!-- Chart Panel -->
+        <div id="ovEmpChartPanel">
+          <div class="chart-scroll-x">
+            <div id="ovEmpChartContainer" class="chart-wrap lg">
+              <canvas id="chartOvEmployees"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table Panel -->
+        <div id="ovEmpTablePanel" style="display:none;">
+          <div class="table-wrap">
+            <table class="clean-table" id="allEmployeesTable">
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="nama">Nama Karyawan</th>
+                  <th class="sortable" data-sort="departemen">Departemen</th>
+                  <th class="sortable num" data-sort="kehadiran">Hadir</th>
+                  <th class="sortable num" data-sort="presentaseKehadiran">Kehadiran</th>
+                  <th class="sortable num" data-sort="alpha">Alpha (1 Bln)</th>
+                  <th>Tanggal Tidak Masuk</th>
+                  <th class="sortable num" data-sort="durasiKerjaMin">Jam Kerja</th>
+                  <th class="sortable num" data-sort="lemburMin">Lembur</th>
+                  <th class="sortable num" data-sort="terlambatCount">Terlambat</th>
+                </tr>
+              </thead>
+              <tbody id="allTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: PER KARYAWAN ==================== -->
+    <section id="view-employee" class="view">
+      <div class="emp-layout">
+        <!-- Compact Employee List -->
+        <aside class="emp-sidebar">
+          <div class="emp-sidebar-top">
+            <input type="text" id="empSearchInput" class="input input-sm" placeholder="Cari nama atau ID..." />
+            <div class="emp-sidebar-row">
+              <select id="empDeptFilter" class="select select-sm">
+                <option value="ALL">Semua Dept</option>
+              </select>
+              <select id="empSortSelect" class="select select-sm">
+                <option value="alpha_desc">Alpha ↓</option>
+                <option value="name">Nama A–Z</option>
+                <option value="pct_desc">Hadir ↓</option>
+                <option value="overtime_desc">Lembur ↓</option>
+              </select>
+            </div>
+          </div>
+          <div id="empListContainer" class="emp-list"></div>
+        </aside>
+
+        <!-- Clean Employee Detail Pane -->
+        <div class="emp-main">
+          <div class="emp-header-card">
+            <div class="emp-identity">
+              <div id="empAvatar" class="emp-avatar">--</div>
+              <div>
+                <h2 id="empName" class="emp-title">Pilih Karyawan</h2>
+                <div id="empMeta" class="emp-meta"></div>
+              </div>
+            </div>
+            <div class="toolbar">
+              <div class="seg" id="empSubTabSeg">
+                <button class="seg-btn active" data-emp-sub="charts">Grafik</button>
+                <button class="seg-btn" data-emp-sub="calendar">Kalender</button>
+                <button class="seg-btn" data-emp-sub="daily">Rincian Harian</button>
+              </div>
+              <button id="btnPrevEmp" class="btn btn-ghost btn-sm" title="Sebelumnya">←</button>
+              <button id="btnNextEmp" class="btn btn-ghost btn-sm" title="Berikutnya">→</button>
+              <button id="btnPrintEmp" class="btn btn-ghost btn-sm">Cetak</button>
+            </div>
+          </div>
+
+          <!-- 4 Clean Employee KPIs -->
+          <div id="empKpis" class="kpi-grid"></div>
+
+          <!-- Alpha Dates Info Strip -->
+          <div id="empAlphaStrip" class="info-strip"></div>
+
+          <!-- SUB-PANEL 1: GRAFIK -->
+          <div id="empSub-charts" class="subpanel active">
+            <!-- Month-over-month trend (only if 2+ months) -->
+            <div id="empMonthlyCard" class="card" style="display:none;margin-bottom:16px;">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Tren Bulanan Karyawan</h3>
+                  <p id="empTrendText" class="card-sub"></p>
+                </div>
+                <span id="empTrendBadge" class="badge neutral"></span>
+              </div>
+              <div class="chart-wrap sm">
+                <canvas id="chartEmpMonthlyHistory"></canvas>
+              </div>
+            </div>
+
+            <div class="grid-12" style="margin-bottom:0;">
+              <div class="card span-7">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title">Durasi Kerja &amp; Lembur Harian</h3>
+                    <p class="card-sub">Jam kerja Senin–Sabtu</p>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="chartEmpDailyWork"></canvas>
+                </div>
+              </div>
+
+              <div class="card span-5">
+                <div class="card-head">
+                  <div>
+                    <h3 class="card-title" id="empSecondChartTitle">Jam Masuk &amp; Pulang</h3>
+                    <p class="card-sub" id="empSecondChartSub">Pola absen harian</p>
+                  </div>
+                  <div class="seg" id="empSecondChartSeg">
+                    <button class="seg-btn active" data-sec-chart="clock">Jam Absen</button>
+                    <button class="seg-btn" data-sec-chart="late">Terlambat</button>
+                  </div>
+                </div>
+                <div class="chart-wrap">
+                  <canvas id="chartEmpSecond"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL 2: KALENDER -->
+          <div id="empSub-calendar" class="subpanel">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Kalender Kehadiran Bulanan</h3>
+                  <p class="card-sub">Minggu ditandai netral dan tidak dihitung sebagai Alpha</p>
+                </div>
+                <div class="cal-legend">
+                  <span><span class="dot" style="background:#16a34a;"></span>Hadir</span>
+                  <span><span class="dot" style="background:#d97706;"></span>Terlambat</span>
+                  <span><span class="dot" style="background:#2563eb;"></span>Tdk Lengkap</span>
+                  <span><span class="dot" style="background:#dc2626;"></span>Alpha</span>
+                  <span><span class="dot" style="background:#cbd5e1;"></span>Minggu</span>
+                </div>
+              </div>
+              <div id="empCalendarGrid" class="calendar-grid"></div>
+            </div>
+          </div>
+
+          <!-- SUB-PANEL 3: RINCIAN HARIAN -->
+          <div id="empSub-daily" class="subpanel">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">Rincian Absensi Harian</h3>
+                  <p class="card-sub">Data harian Senin–Sabtu dari Excel</p>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary);cursor:pointer;">
+                  <input type="checkbox" id="toggleHideSundays" checked />
+                  Sembunyikan Minggu
+                </label>
+              </div>
+              <div class="table-wrap">
+                <table class="clean-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Hari</th>
+                      <th>Shift</th>
+                      <th>Masuk</th>
+                      <th>Pulang</th>
+                      <th>Terlambat</th>
+                      <th>Lembur</th>
+                      <th class="num">Durasi</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="empDailyTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PERBANDINGAN BULAN ==================== -->
+    <section id="view-monthly" class="view">
+      <div id="monthlyEmptyState" class="empty-box" style="display:none;">
+        <h3 style="margin:0 0 8px;">Tambahkan 1 Bulan Lagi untuk Membandingkan</h3>
+        <p style="margin:0 0 16px;color:var(--text-muted);">Klik <strong>+ Import Excel</strong> di kanan atas untuk mengimpor file bulan lain.</p>
+        <button class="btn btn-primary btn-sm" onclick="document.getElementById('excelFileInput').click()">+ Import File Excel</button>
+      </div>
+
+      <div id="monthlyContent">
+        <div class="page-bar">
+          <div>
+            <h2 class="page-title">Perbandingan Antar Bulan</h2>
+            <p id="moSubTitle" class="page-sub">Lihat apakah kehadiran meningkat atau menurun (Minggu tidak dihitung)</p>
+          </div>
+          <div class="toolbar">
+            <select id="moSelectA" class="select select-sm"></select>
+            <span style="color:var(--text-muted);font-weight:700;">→</span>
+            <select id="moSelectB" class="select select-sm"></select>
+            <select id="moDeptFilter" class="select select-sm">
+              <option value="ALL">Semua Departemen</option>
+            </select>
+            <button id="btnExportMonthlyCsv" class="btn btn-ghost btn-sm">Export CSV</button>
+          </div>
+        </div>
+
+        <!-- 4 Clean Month-over-Month KPI Cards -->
+        <div id="monthlyKpis" class="kpi-grid"></div>
+
+        <!-- 2 Clean Comparison Charts -->
+        <div class="grid-12">
+          <div class="card span-5">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Tren Perusahaan</h3>
+                <p class="card-sub">Kehadiran (%) &amp; Total Alpha antar bulan</p>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="chartMonthlyCompanyTrend"></canvas>
+            </div>
+          </div>
+
+          <div class="card span-7">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Perbandingan Departemen</h3>
+                <p class="card-sub" id="moDeptSub">Bulan awal vs bulan pembanding</p>
+              </div>
+              <div class="seg" id="moDeptMetricSeg">
+                <button class="seg-btn active" data-mo-dept="avgPct">Kehadiran %</button>
+                <button class="seg-btn" data-mo-dept="alpha">Total Alpha</button>
+                <button class="seg-btn" data-mo-dept="overtimeHours">Lembur</button>
+              </div>
+            </div>
+            <div class="chart-scroll-x">
+              <div id="moDeptChartContainer" class="chart-wrap">
+                <canvas id="chartMonthlyDeptComp"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unified Employee Naik / Turun Card (Chart | Table toggle) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">Perubahan Setiap Karyawan (Naik ▲ vs Turun ▼)</h3>
+              <p id="moDeltaSub" class="card-sub">Hijau = Meningkat, Merah = Menurun — klik karyawan untuk lihat detail</p>
+            </div>
+            <div class="toolbar">
+              <div class="seg" id="moEmpModeSeg">
+                <button class="seg-btn active" data-mo-mode="chart">Grafik</button>
+                <button class="seg-btn" data-mo-mode="table">Tabel</button>
+              </div>
+              <select id="moDeltaMetricSelect" class="select select-sm">
+                <option value="diffPct">Naik / Turun Kehadiran (%)</option>
+                <option value="side_by_side">Bandingkan Langsung (Okt vs Nov %)</option>
+                <option value="diffAlpha">Naik / Turun Alpha (Hari)</option>
+              </select>
+              <select id="moDeltaFilterSelect" class="select select-sm">
+                <option value="CHANGED">Yang Berubah</option>
+                <option value="IMPROVED">Meningkat (▲)</option>
+                <option value="DECLINED">Menurun (▼)</option>
+                <option value="ALL">Semua</option>
+              </select>
+              <input type="text" id="moTblSearch" class="input input-sm" placeholder="Cari nama..." style="display:none;width:160px;" />
+            </div>
+          </div>
+
+          <!-- Chart Mode -->
+          <div id="moEmpChartPanel">
+            <div id="moDeltaLegend" class="chart-legend-bar">
+              <span class="chart-legend-item"><span class="chart-legend-swatch" style="background:#16a34a;"></span>Batang ke atas (Hijau) = Meningkat</span>
+              <span class="chart-legend-item"><span class="chart-legend-swatch" style="background:#dc2626;"></span>Batang ke bawah (Merah) = Menurun</span>
+              <span style="color:var(--text-muted);">• Angka tertera langsung di ujung batang • Geser ke kanan jika karyawan banyak</span>
+            </div>
+            <div class="chart-scroll-x">
+              <div id="monthlyDeltaChartContainer" class="chart-wrap lg">
+                <canvas id="chartMonthlyEmpDelta"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Table Mode -->
+          <div id="moEmpTablePanel" style="display:none;">
+            <div class="table-wrap">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>Nama Karyawan</th>
+                    <th>Departemen</th>
+                    <th class="num" id="moThPctA">Okt %</th>
+                    <th class="num" id="moThPctB">Nov %</th>
+                    <th class="num">Selisih %</th>
+                    <th class="num" id="moThAlphaA">Alpha Okt</th>
+                    <th class="num" id="moThAlphaB">Alpha Nov</th>
+                    <th class="num">Selisih Alpha</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="moTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Local Vendor Libraries (100% offline-ready) -->
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <!-- Pre-parsed 2-month data fallback (Okt & Nov 2026) -->
+  <script src="data/default-report.js"></script>
+  <!-- App Modules -->
+  <script src="js/parser.js?v=4"></script>
+  <script src="js/charts.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
