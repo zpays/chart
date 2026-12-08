@@ -441,6 +441,10 @@
     document.getElementById('empName').textContent = emp.nama;
     document.getElementById('empMeta').textContent =
       `ID ${emp.id} • ${emp.departemen} • Shift ${emp.shifts.join(', ') || '-'} • ${state.report.meta.monthFullLabel}`;
+    const mobName = document.getElementById('mobileEmpCurrentName');
+    if (mobName) {
+      mobName.textContent = `${emp.nama} (${emp.rekap.alpha} Alpha • ${emp.rekap.presentaseKehadiran}%)`;
+    }
 
     // 4 Clean KPIs
     const r = emp.rekap;
@@ -835,6 +839,21 @@
     });
 
     // Per Employee controls
+    const setMobileSidebarOpen = (open) => {
+      const sbEl = document.getElementById('empSidebar');
+      const togBtn = document.getElementById('btnMobileEmpToggle');
+      const togLbl = document.getElementById('mobileEmpToggleLabel');
+      if (!sbEl || !togBtn || !togLbl) return;
+      sbEl.classList.toggle('mobile-open', open);
+      togBtn.setAttribute('aria-expanded', String(open));
+      togLbl.textContent = open ? 'Tutup ▲' : 'Ganti ▼';
+    };
+
+    document.getElementById('btnMobileEmpToggle').addEventListener('click', () => {
+      const sbEl = document.getElementById('empSidebar');
+      setMobileSidebarOpen(!sbEl.classList.contains('mobile-open'));
+    });
+
     document.getElementById('empSearchInput').addEventListener('input', (e) => { state.empSearch = e.target.value; renderEmployeeView(); });
     document.getElementById('empDeptFilter').addEventListener('change', (e) => { state.empDept = e.target.value; renderEmployeeView(); });
     document.getElementById('empSortSelect').addEventListener('change', (e) => { state.empSort = e.target.value; renderEmployeeView(); });
@@ -842,6 +861,7 @@
       const btn = e.target.closest('[data-emp-key]');
       if (!btn) return;
       state.selectedEmpKey = btn.dataset.empKey;
+      setMobileSidebarOpen(false);
       renderEmployeeView();
     });
     document.getElementById('btnPrevEmp').addEventListener('click', () => {
@@ -906,6 +926,15 @@
       const rep = state.reportsByKey[a.dataset.moKey] || state.report;
       const emp = rep.employees.find((x) => empKey(x) === a.dataset.openMoEmp);
       if (emp) openEmployee(emp, rep.meta.monthKey);
+    });
+    // Re-fit responsive chart scroll widths only when viewport width actually changes (e.g., phone rotation)
+    let resizeTimer = null;
+    let lastWidth = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth === lastWidth) return;
+      lastWidth = window.innerWidth;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => renderActiveTab(), 220);
     });
   }
 

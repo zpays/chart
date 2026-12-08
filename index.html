@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Absensi Karyawan</title>
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
   <!-- Drag & Drop Overlay -->
@@ -39,7 +39,8 @@
           <span id="empCountBadge" class="nav-pill">0</span>
         </button>
         <button class="nav-btn" data-tab="monthly">
-          Perbandingan Bulan
+          <span class="nav-label-full">Perbandingan Bulan</span>
+          <span class="nav-label-short">Bandingkan</span>
           <span id="monthCountBadge" class="nav-pill">0</span>
         </button>
       </nav>
@@ -80,8 +81,10 @@
               <p class="card-sub">Senin–Sabtu (Minggu tidak dihitung)</p>
             </div>
           </div>
-          <div class="chart-wrap">
-            <canvas id="chartDailyTrend"></canvas>
+          <div class="chart-scroll-x">
+            <div id="dailyTrendContainer" class="chart-wrap">
+              <canvas id="chartDailyTrend"></canvas>
+            </div>
           </div>
         </div>
 
@@ -163,9 +166,18 @@
 
     <!-- ==================== TAB 2: PER KARYAWAN ==================== -->
     <section id="view-employee" class="view">
+      <!-- Mobile-only collapsible employee switcher button -->
+      <button id="btnMobileEmpToggle" class="mobile-emp-toggle" type="button" aria-expanded="false">
+        <span class="mobile-emp-toggle-left">
+          <span style="color:var(--text-muted);font-weight:500;">Karyawan:</span>
+          <strong id="mobileEmpCurrentName">Pilih Karyawan</strong>
+        </span>
+        <span class="badge blue" id="mobileEmpToggleLabel">Ganti ▼</span>
+      </button>
+
       <div class="emp-layout">
         <!-- Compact Employee List -->
-        <aside class="emp-sidebar">
+        <aside id="empSidebar" class="emp-sidebar">
           <div class="emp-sidebar-top">
             <input type="text" id="empSearchInput" class="input input-sm" placeholder="Cari nama atau ID..." />
             <div class="emp-sidebar-row">
@@ -235,8 +247,10 @@
                     <p class="card-sub">Jam kerja Senin–Sabtu</p>
                   </div>
                 </div>
-                <div class="chart-wrap">
-                  <canvas id="chartEmpDailyWork"></canvas>
+                <div class="chart-scroll-x">
+                  <div id="empDailyWorkContainer" class="chart-wrap">
+                    <canvas id="chartEmpDailyWork"></canvas>
+                  </div>
                 </div>
               </div>
 
@@ -251,8 +265,10 @@
                     <button class="seg-btn" data-sec-chart="late">Terlambat</button>
                   </div>
                 </div>
-                <div class="chart-wrap">
-                  <canvas id="chartEmpSecond"></canvas>
+                <div class="chart-scroll-x">
+                  <div id="empSecondChartContainer" class="chart-wrap">
+                    <canvas id="chartEmpSecond"></canvas>
+                  </div>
                 </div>
               </div>
             </div>
@@ -329,10 +345,12 @@
             <h2 class="page-title">Perbandingan Antar Bulan</h2>
             <p id="moSubTitle" class="page-sub">Lihat apakah kehadiran meningkat atau menurun (Minggu tidak dihitung)</p>
           </div>
-          <div class="toolbar">
-            <select id="moSelectA" class="select select-sm"></select>
-            <span style="color:var(--text-muted);font-weight:700;">→</span>
-            <select id="moSelectB" class="select select-sm"></select>
+          <div class="toolbar toolbar-monthly">
+            <div class="month-pair">
+              <select id="moSelectA" class="select select-sm"></select>
+              <span style="color:var(--text-muted);font-weight:700;">→</span>
+              <select id="moSelectB" class="select select-sm"></select>
+            </div>
             <select id="moDeptFilter" class="select select-sm">
               <option value="ALL">Semua Departemen</option>
             </select>
@@ -452,8 +470,8 @@
   <!-- Pre-parsed 2-month data fallback (Okt & Nov 2026) -->
   <script src="data/default-report.js"></script>
   <!-- App Modules -->
-  <script src="js/parser.js?v=4"></script>
-  <script src="js/charts.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/parser.js?v=5"></script>
+  <script src="js/charts.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

@@ -56,11 +56,17 @@ const DashboardCharts = (() => {
     return s.length > maxLen ? s.slice(0, maxLen - 1) + '…' : s;
   }
 
+  function isMobile() {
+    return typeof window !== 'undefined' && window.innerWidth <= 640;
+  }
+
   function setHorizontalScrollWidth(containerId, itemCount, pxPerItem = 52) {
     const el = document.getElementById(containerId);
     if (!el) return;
-    const minPx = itemCount * pxPerItem;
-    el.style.width = minPx > 600 ? `${minPx}px` : '100%';
+    const perItem = isMobile() ? Math.max(34, Math.round(pxPerItem * 0.78)) : pxPerItem;
+    const avail = (el.parentElement && el.parentElement.clientWidth) || (isMobile() ? 330 : 600);
+    const minPx = itemCount * perItem;
+    el.style.width = minPx > avail ? `${minPx}px` : '100%';
     el.style.minWidth = '100%';
   }
 
@@ -104,6 +110,7 @@ const DashboardCharts = (() => {
   /* ==================== TAB 1: OVERVIEW ==================== */
 
   function renderDailyTrend(dailyTrend) {
+    setHorizontalScrollWidth('dailyTrendContainer', dailyTrend.length, 28);
     const labels = dailyTrend.map((d) => `${String(d.dayNum).padStart(2, '0')} ${d.hariShort}`);
     return mount('chartDailyTrend', {
       type: 'bar',
@@ -382,6 +389,7 @@ const DashboardCharts = (() => {
 
   function renderEmpDailyWork(emp) {
     const days = emp.workDays || emp.days.filter((d) => !d.isSunday);
+    setHorizontalScrollWidth('empDailyWorkContainer', days.length, 26);
     return mount('chartEmpDailyWork', {
       type: 'bar',
       data: {
@@ -434,6 +442,7 @@ const DashboardCharts = (() => {
 
   function renderEmpSecondChart(emp, mode = 'clock') {
     const days = emp.workDays || emp.days.filter((d) => !d.isSunday);
+    setHorizontalScrollWidth('empSecondChartContainer', days.length, 24);
     const labels = days.map((d) => `${String(d.dayNum).padStart(2, '0')}`);
 
     if (mode === 'late') {
